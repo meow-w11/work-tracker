@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Work Tracker</title>
+<meta name="theme-color" content="#1c1f26">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{
+  --ja:#2563eb; --ja-soft:#eaf1ff; --ja-deep:#1e40af;
+  --jb:#7c3aed; --jb-soft:#f2ecff; --jb-deep:#5b21b6;
+  --ink:#1c1f26; --muted:#6b7280; --line:#e5e7eb; --bg:#f6f7f9; --card:#fff;
+  --warn:#dc2626; --warn-soft:#fdecec; --ok:#15803d;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+button,input,select,textarea{font:inherit}
+header{display:flex;align-items:center;gap:16px;padding:14px 24px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.01em}
+header .spacer{flex:1}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 12px;cursor:pointer;color:var(--ink)}
+.btn:hover{background:#f3f4f6}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn.small{padding:4px 9px;font-size:12.5px}
+.btn.danger{color:var(--warn)}
+.btn.ja{background:var(--ja);border-color:var(--ja);color:#fff}
+.btn.jb{background:var(--jb);border-color:var(--jb);color:#fff}
+.btn.stop{background:#fff;font-weight:600}
+main{max-width:1180px;margin:0 auto;padding:20px 24px 60px}
+.banner{background:#fff7e6;border:1px solid #f5d48a;border-radius:10px;padding:10px 14px;margin-bottom:16px;display:flex;gap:12px;align-items:center}
+.timers{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.tcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;border-top:5px solid var(--c)}
+.tcard.ja{--c:var(--ja);--soft:var(--ja-soft)}
+.tcard.jb{--c:var(--jb);--soft:var(--jb-soft)}
+.tcard.running{background:var(--soft);border-color:var(--c)}
+.tcard .who{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--c)}
+.tcard .who small{color:var(--muted);font-weight:500;font-size:12px}
+.tcard .row{display:flex;gap:8px;margin-top:12px;align-items:center}
+.tcard select,.tcard input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+.clock{font-variant-numeric:tabular-nums;font-size:34px;font-weight:700;letter-spacing:-.02em;margin-top:8px;color:var(--c)}
+.tcard .meta{color:var(--muted);font-size:12.5px;margin-top:2px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--c);display:inline-block}
+.running .dot{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.tab{padding:9px 14px;border:none;background:none;cursor:pointer;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:600}
+.tab.on{color:var(--ink);border-bottom-color:var(--ink)}
+.tab.ja.on{color:var(--ja);border-bottom-color:var(--ja)}
+.tab.jb.on{color:var(--jb);border-bottom-color:var(--jb)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.toolbar{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+.toolbar .title{font-weight:700;font-size:15px;margin-right:auto}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat .lbl{font-size:12px;color:var(--muted)}
+.stat .val{font-size:24px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.stat.ja .val{color:var(--ja)} .stat.jb .val{color:var(--jb)} .stat.warn .val{color:var(--warn)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid #f0f1f3;vertical-align:middle}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+tr.over td{background:var(--warn-soft)}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600}
+.pill.ja{background:var(--ja-soft);color:var(--ja-deep)}
+.pill.jb{background:var(--jb-soft);color:var(--jb-deep)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.id{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:var(--muted)}
+td select,td input{border:1px solid transparent;background:transparent;border-radius:6px;padding:4px 6px}
+td select:hover,td input:hover,td select:focus,td input:focus{border-color:var(--line);background:#fff}
+td input.cred{width:70px;text-align:right}
+.empty{color:var(--muted);padding:24px 8px;text-align:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:none;background:#fff;padding:6px 11px;cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+.weeknav{display:flex;gap:6px;align-items:center}
+.weeknav .lbl{min-width:190px;text-align:center;font-weight:600}
+.daygrid td.num{width:120px}
+.bar{height:8px;border-radius:4px;display:inline-block;vertical-align:middle}
+.muted{color:var(--muted)}
+.modal-bg{position:fixed;inset:0;background:rgba(17,19,24,.35);display:none;align-items:center;justify-content:center;z-index:20}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:14px;padding:20px 22px;width:460px;max-width:92vw;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.modal h3{margin:0 0 14px;font-size:16px}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:11px}
+.field label{font-size:12px;color:var(--muted);font-weight:600}
+.field input,.field select,.field textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+.field textarea{min-height:60px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.modal .err{color:var(--warn);font-size:12.5px;min-height:18px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.25s;pointer-events:none;z-index:30}
+.toast.show{opacity:1}
+.hint{font-size:12.5px;color:var(--muted);margin-top:12px}
+.link{color:var(--c,var(--ink));font-size:12.5px;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.tcard .row.sub{margin-top:8px;font-size:12.5px;min-height:30px}
+.tcard .row.sub input{padding:5px 8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Work Tracker</h1>
+  <span class="muted" id="hdrWeek"></span>
+  <span class="spacer"></span>
+  <button class="btn small primary" id="btnInstall" hidden>⬇ Install app</button>
+  <button class="btn small" id="btnSettings" title="Job names">⚙ Jobs</button>
+  <button class="btn small" id="btnBackup" title="Save all data to a file">Back up</button>
+  <button class="btn small" id="btnRestore" title="Load a backup file">Restore</button>
+  <input type="file" id="fileRestore" accept="application/json,.json" hidden>
+</header>
+
+<main>
+  <div class="banner" id="backupBanner" hidden>
+    <span>⚠ Your data lives only in this browser. You haven't backed up in a while.</span>
+    <span style="flex:1"></span>
+    <button class="btn small primary" id="btnBackup2">Back up now</button>
+  </div>
+
+  <section class="timers">
+    <div class="tcard ja" id="tc-ja"></div>
+    <div class="tcard jb" id="tc-jb"></div>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab on" data-tab="week">This week</button>
+    <button class="tab" data-tab="sessions">Time log</button>
+    <button class="tab ja" data-tab="tasks-ja" id="tabA">Job 1 tasks</button>
+    <button class="tab jb" data-tab="tasks-jb" id="tabB">Job 2 tasks</button>
+  </nav>
+
+  <section class="panel" id="view"></section>
+</main>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- storage ---------- */
+const KEY = 'senWorkTracker.v1';
+/* names live only in this browser (Settings) — nothing client-specific ships in the code */
+const ENT = {
+  ja: {name:'Job 1', short:'Job 1', prefix:'A', types:['Static ad','Carousel','Reel / AI video','Web / Shopify','Copy','Email','Admin','Other'], statuses:['To do','In progress','For review','Revisions','Done']},
+  jb: {name:'Job 2', short:'Job 2', prefix:'B', types:['Static ad','Carousel','Reel / AI video','Revision','Other'], statuses:['To do','In progress','Sent to client','Revisions','Done']}
+};
+const PAY = ['Unbilled','Invoiced','Paid'];
+
+function blank(){ return {tasks:[], sessions:[], running:null, counters:{ja:0,jb:0}, lastBackup:null, names:null}; }
+/* older backups used other side keys: map them, in their saved order, onto ja / jb */
+function normalize(d){
+  d = Object.assign(blank(), d);
+  const old = Object.keys(d.counters||{});
+  if (old.length===2 && !(old.includes('ja') && old.includes('jb'))){
+    const m = {[old[0]]:'ja', [old[1]]:'jb'};
+    d.tasks.forEach(t=>{ if(m[t.entity]) t.entity=m[t.entity]; });
+    d.sessions.forEach(x=>{ if(m[x.entity]) x.entity=m[x.entity]; });
+    if (d.running && m[d.running.entity]) d.running.entity = m[d.running.entity];
+    d.counters = {ja:d.counters[old[0]]||0, jb:d.counters[old[1]]||0};
+    if (!d.names){
+      const first = e => d.tasks.find(t=>t.entity===e);
+      d.names = {ja:{name:'',short:'',prefix:(first('ja')?.code||'A')[0]}, jb:{name:'',short:'',prefix:(first('jb')?.code||'B')[0]}};
+    }
+  }
+  return d;
+}
+function applyNames(){
+  ['ja','jb'].forEach(e=>{ const n = S.names && S.names[e]; if(!n) return;
+    if (n.name) ENT[e].name = n.name; if (n.short || n.name) ENT[e].short = n.short || n.name; if (n.prefix) ENT[e].prefix = n.prefix; });
+}
+let S;
+try { S = normalize(JSON.parse(localStorage.getItem(KEY)) || blank()); } catch(e){ S = blank(); }
+applyNames();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast('Could not save — storage blocked'); } }
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const pad = n => String(n).padStart(2,'0');
+const hrs = ms => ms / 3600000;
+const fmtH = h => (Math.round(h*100)/100).toFixed(2);
+function fmtClock(ms){ const t=Math.max(0,Math.floor(ms/1000)); return `${pad(Math.floor(t/3600))}:${pad(Math.floor(t%3600/60))}:${pad(t%60)}`; }
+function fmtTime(ts){ return new Date(ts).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); }
+function fmtDate(ts){ return new Date(ts).toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'}); }
+function ymd(d){ d=new Date(d); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; }
+function hm(ts){ const d=new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
+function weekStart(d){ const x=new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate()-((x.getDay()+6)%7)); return x; }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2600); }
+const task = id => S.tasks.find(t => t.id === id);
+const taskLabel = id => { const t = task(id); return t ? `${t.code} · ${t.title}` : '(no task)'; };
+const durH = s => hrs(s.end - s.start);
+function taskHours(id){ return S.sessions.filter(s=>s.taskId===id).reduce((a,s)=>a+durH(s),0); }
+
+/* overlap: any two sessions (either side) sharing clock time */
+function overlapIds(){
+  const list = S.sessions.slice();
+  if (S.running) list.push({id:'__run', start:S.running.start, end:Date.now()});
+  list.sort((a,b)=>a.start-b.start);
+  const bad = new Set();
+  for (let i=0;i<list.length;i++) for (let j=i+1;j<list.length && list[j].start < list[i].end;j++){ bad.add(list[i].id); bad.add(list[j].id); }
+  bad.delete('__run');
+  return bad;
+}
+
+/* ---------- timers ---------- */
+/* "HH:MM" typed for a time already passed -> timestamp (today, or yesterday if that time hasn't come yet) */
+function pastTs(hhmm){
+  const [h,m] = hhmm.split(':').map(Number); const d = new Date(); d.setHours(h,m,0,0);
+  if (d.getTime() > Date.now()) d.setDate(d.getDate()-1);
+  return d.getTime();
+}
+/* confirm if a backdated start runs into time already logged */
+function okNoClash(start, end){
+  const clash = S.sessions.find(x => x.start < end && x.end > start);
+  if (!clash) return true;
+  return confirm(`That start time runs into time you already logged:\n${ENT[clash.entity].short} · ${taskLabel(clash.taskId)}\n${fmtDate(clash.start)} ${fmtTime(clash.start)}–${fmtTime(clash.end)}\n\nUse it anyway? (Both will be flagged ⚠ Overlap)`);
+}
+function startTimer(ent){
+  const sel = $(`#sel-${ent}`);
+  const taskId = sel ? sel.value || null : null;
+  const note = ($(`#note-${ent}`)?.value || '').trim();
+  const fromVal = $(`#from-${ent}`)?.value;
+  const start = fromVal ? pastTs(fromVal) : Date.now();
+  if (fromVal && Date.now() - start > 16*3600000 && !confirm(`Start from ${fmtDate(start)} ${fmtTime(start)}? That's ${fmtH(hrs(Date.now()-start))} h ago.`)) return;
+  if (S.running){
+    if (S.running.entity === ent) return;
+    const other = S.running;
+    if (start < other.start){
+      alert(`Your ${ENT[other.entity].short} timer has been running since ${fmtTime(other.start)}.\nPick a start time after that, or stop it first and fix the times in Time log.`);
+      return;
+    }
+    if (fromVal && !okNoClash(start, Date.now())) return;
+    const h = stopTimer(true, start);   // the other job ends exactly when this one began
+    toast(`Stopped ${ENT[S.lastStopped].short} at ${fmtTime(start)} (${fmtH(h)} h) — started ${ENT[ent].short}`);
+  } else {
+    if (fromVal && !okNoClash(start, Date.now())) return;
+    toast(fromVal ? `${ENT[ent].short} timer started from ${fmtTime(start)}` : `${ENT[ent].short} timer started`);
+  }
+  S.running = {entity:ent, taskId, start, note};
+  save(); renderAll();
+}
+function changeStart(ent){
+  const v = $(`#chg-${ent}`).value; if (!v) return;
+  const start = pastTs(v);
+  if (Date.now() - start > 16*3600000 && !confirm(`Change start to ${fmtDate(start)} ${fmtTime(start)}?`)) return;
+  if (!okNoClash(start, Date.now())) return;
+  S.running.start = start; save(); renderAll(); toast(`Start changed to ${fmtTime(start)}`);
+}
+function stopTimer(silent, endAt){
+  const r = S.running; if (!r) return 0;
+  const noteEl = $(`#note-${r.entity}`); if (noteEl) r.note = noteEl.value.trim();
+  const end = endAt || Date.now();
+  if (end - r.start >= 30000) S.sessions.push({id:uid(), entity:r.entity, taskId:r.taskId, start:r.start, end, note:r.note||''});
+  else if (!silent) toast('Under 30 seconds — not logged');
+  S.lastStopped = r.entity; S.running = null; save();
+  const h = hrs(end - r.start);
+  if (!silent){ if (end - r.start >= 30000) toast(`Logged ${fmtH(h)} h to ${ENT[r.entity].short}`); renderAll(); }
+  return h;
+}
+
+function renderTimer(ent){
+  const el = $(`#tc-${ent}`), E = ENT[ent], r = S.running && S.running.entity===ent ? S.running : null;
+  el.classList.toggle('running', !!r);
+  const open = S.tasks.filter(t=>t.entity===ent && t.status!=='Done');
+  if (r){
+    el.innerHTML = `
+      <div class="who"><span class="dot"></span>${esc(E.name)} <small>· running since ${fmtTime(r.start)} · <a href="#" class="link" id="chglink-${ent}">change</a></small></div>
+      <div class="row sub" id="chgrow-${ent}" hidden>
+        <span class="muted">Actually started at</span>
+        <input type="time" id="chg-${ent}" value="${hm(r.start)}" style="flex:0 0 130px">
+        <button class="btn small" id="chgset-${ent}">Set</button>
+      </div>
+      <div class="clock" id="clk-${ent}">${fmtClock(Date.now()-r.start)}</div>
+      <div class="meta">${esc(taskLabel(r.taskId))}</div>
+      <div class="row">
+        <input id="note-${ent}" placeholder="What you're working on (optional)" value="${esc(r.note||'')}">
+        <button class="btn stop" id="stop-${ent}">■ Stop</button>
+      </div>`;
+    $(`#stop-${ent}`).onclick = () => stopTimer(false);
+    $(`#note-${ent}`).oninput = e => { S.running.note = e.target.value; save(); };
+    $(`#chglink-${ent}`).onclick = e => { e.preventDefault(); const row=$(`#chgrow-${ent}`); row.hidden=!row.hidden; };
+    $(`#chgset-${ent}`).onclick = () => changeStart(ent);
+  } else {
+    const todayH = S.sessions.filter(s=>s.entity===ent && ymd(s.start)===ymd(Date.now())).reduce((a,s)=>a+durH(s),0);
+    el.innerHTML = `
+      <div class="who"><span class="dot"></span>${esc(E.name)} <small>· ${fmtH(todayH)} h today</small></div>
+      <div class="clock" style="opacity:.25">00:00:00</div>
+      <div class="row">
+        <select id="sel-${ent}">
+          <option value="">${open.length ? '— choose a task —' : '(no tasks yet — add one below)'}</option>
+          ${open.map(t=>`<option value="${t.id}">${esc(t.code)} · ${esc(t.title)}</option>`).join('')}
+        </select>
+        <button class="btn ${ent}" id="start-${ent}">▶ Start</button>
+      </div>
+      <div class="row sub">
+        <a href="#" class="link" id="earlylink-${ent}">Already started earlier?</a>
+        <span id="earlyrow-${ent}" hidden style="display:flex;gap:8px;align-items:center">
+          <span class="muted">Started at</span>
+          <input type="time" id="from-${ent}" style="flex:0 0 130px">
+          <span class="muted" style="font-size:12px">then press Start</span>
+        </span>
+      </div>`;
+    $(`#start-${ent}`).onclick = () => startTimer(ent);
+    $(`#earlylink-${ent}`).onclick = e => {
+      e.preventDefault(); const row=$(`#earlyrow-${ent}`);
+      row.hidden = !row.hidden; row.style.display = row.hidden ? 'none' : 'flex';
+      if (row.hidden) $(`#from-${ent}`).value=''; else $(`#from-${ent}`).focus();
+    };
+    $(`#earlyrow-${ent}`).style.display = 'none';
+  }
+}
+
+/* ---------- views ---------- */
+let tab = 'week', weekOf = weekStart(new Date()), logFilter = 'all';
+
+function inWeek(s){ return s.start >= weekOf.getTime() && s.start < addDays(weekOf,7).getTime(); }
+function weekLabel(){ const e = addDays(weekOf,6); return `${weekOf.toLocaleDateString([], {month:'short',day:'numeric'})} – ${e.toLocaleDateString([], {month:'short',day:'numeric', year:'numeric'})}`; }
+function weekNav(){ return `<div class="weeknav"><button class="btn small" data-wk="-1">‹</button><span class="lbl">${weekLabel()}</span><button class="btn small" data-wk="1">›</button><button class="btn small" data-wk="0">This week</button></div>`; }
+function bindWeekNav(){ document.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>{ const n=+b.dataset.wk; weekOf = n===0 ? weekStart(new Date()) : addDays(weekOf, 7*n); renderView(); }); }
+
+function viewWeek(){
+  const ws = S.sessions.filter(inWeek), over = overlapIds();
+  const sum = ent => ws.filter(s=>s.entity===ent).reduce((a,s)=>a+durH(s),0);
+  const unpaid = S.tasks.filter(t=>t.entity==='jb' && t.pay!=='Paid').reduce((a,t)=>a+taskHours(t.id),0);
+  const overWeek = ws.filter(s=>over.has(s.id)).length;
+  const credits = ent => S.tasks.filter(t=>t.entity===ent).reduce((a,t)=>a+(+t.credits||0),0);
+  const days = [...Array(7)].map((_,i)=>addDays(weekOf,i));
+  const max = Math.max(1, ...days.map(d=>['ja','jb'].map(e=>ws.filter(s=>s.entity===e && ymd(s.start)===ymd(d)).reduce((a,s)=>a+durH(s),0))).flat());
+  const dayRows = days.map(d=>{
+    const v = ws.filter(s=>s.entity==='ja' && ymd(s.start)===ymd(d)).reduce((a,s)=>a+durH(s),0);
+    const c = ws.filter(s=>s.entity==='jb' && ymd(s.start)===ymd(d)).reduce((a,s)=>a+durH(s),0);
+    return `<tr><td>${d.toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'})}</td>
+      <td class="num">${v?fmtH(v):'<span class="muted">–</span>'}</td><td><span class="bar" style="width:${v/max*160}px;background:var(--ja)"></span></td>
+      <td class="num">${c?fmtH(c):'<span class="muted">–</span>'}</td><td><span class="bar" style="width:${c/max*160}px;background:var(--jb)"></span></td></tr>`;
+  }).join('');
+  return `
+    <div class="toolbar"><span class="title">Week summary</span>${weekNav()}</div>
+    <div class="stats">
+      <div class="stat ja"><div class="lbl">${esc(ENT.ja.short)} hours · this week</div><div class="val">${fmtH(sum('ja'))}</div></div>
+      <div class="stat jb"><div class="lbl">${esc(ENT.jb.short)} hours · this week</div><div class="val">${fmtH(sum('jb'))}</div></div>
+      <div class="stat ${overWeek?'warn':''}"><div class="lbl">⚠ Overlaps to fix</div><div class="val">${overWeek}</div></div>
+      <div class="stat jb"><div class="lbl">${esc(ENT.jb.short)} hours not yet paid (all time)</div><div class="val">${fmtH(unpaid)}</div></div>
+      <div class="stat"><div class="lbl">AI credits · ${esc(ENT.ja.short)} / ${esc(ENT.jb.short)}</div><div class="val" style="font-size:20px"><span style="color:var(--ja)">${credits('ja')}</span> <span class="muted">/</span> <span style="color:var(--jb)">${credits('jb')}</span></div></div>
+    </div>
+    <table class="daygrid">
+      <thead><tr><th>Day</th><th class="num">${esc(ENT.ja.short)} hrs</th><th></th><th class="num">${esc(ENT.jb.short)} hrs</th><th></th></tr></thead>
+      <tbody>${dayRows}</tbody>
+    </table>
+    <div class="toolbar" style="margin-top:16px;margin-bottom:0">
+      <span class="title" style="font-size:13px;font-weight:600">Export this week's hours</span>
+      <button class="btn small" data-csv="ja">${esc(ENT.ja.short)} hours (.csv)</button>
+      <button class="btn small" data-csv="jb">${esc(ENT.jb.short)} hours (.csv)</button>
+    </div>
+    <p class="hint">Each export holds only that side's sessions, so nothing from one job ends up in the other's report.</p>`;
+}
+
+function viewSessions(){
+  const over = overlapIds();
+  let ws = S.sessions.filter(inWeek).sort((a,b)=>b.start-a.start);
+  if (logFilter!=='all') ws = ws.filter(s=>s.entity===logFilter);
+  const rows = ws.map(s=>`
+    <tr class="${over.has(s.id)?'over':''}">
+      <td>${fmtDate(s.start)}</td>
+      <td><span class="pill ${s.entity}">${ENT[s.entity].short}</span></td>
+      <td>${esc(taskLabel(s.taskId))}</td>
+      <td>${fmtTime(s.start)} – ${fmtTime(s.end)}</td>
+      <td class="num">${fmtH(durH(s))}</td>
+      <td>${over.has(s.id)?'<span class="pill warn">⚠ Overlap</span>':''} ${esc(s.note||'')}</td>
+      <td class="num" style="white-space:nowrap"><button class="btn small" data-edit-s="${s.id}">Edit</button> <button class="btn small danger" data-del-s="${s.id}">✕</button></td>
+    </tr>`).join('');
+  return `
+    <div class="toolbar"><span class="title">Time log</span>
+      <div class="seg">${[['all','All'],['ja',ENT.ja.short],['jb',ENT.jb.short]].map(([k,l])=>`<button data-lf="${k}" class="${logFilter===k?'on':''}">${esc(l)}</button>`).join('')}</div>
+      ${weekNav()}
+      <button class="btn small primary" id="addSession">+ Add time manually</button>
+    </div>
+    <table><thead><tr><th>Date</th><th>For</th><th>Task</th><th>Time</th><th class="num">Hours</th><th>Notes</th><th></th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="7" class="empty">No sessions this week yet. Start a timer above, or add time manually.</td></tr>`}</tbody></table>`;
+}
+
+let showDone = false;
+function viewTasks(ent){
+  const E = ENT[ent];
+  let list = S.tasks.filter(t=>t.entity===ent);
+  const doneCount = list.filter(t=>t.status==='Done').length;
+  if (!showDone) list = list.filter(t=>t.status!=='Done');
+  list.sort((a,b)=> (a.due||'9999') < (b.due||'9999') ? -1 : (a.due||'9999') > (b.due||'9999') ? 1 : a.code < b.code ? -1 : 1);
+  const rows = list.map(t=>`
+    <tr>
+      <td class="id">${esc(t.code)}</td>
+      <td><b>${esc(t.title)}</b>${t.notes?`<div class="muted" style="font-size:12.5px">${esc(t.notes)}</div>`:''}</td>
+      <td>${esc(t.type||'')}</td>
+      <td><select data-f="status" data-t="${t.id}">${E.statuses.map(s=>`<option ${s===t.status?'selected':''}>${s}</option>`).join('')}</select></td>
+      <td>${t.due?new Date(t.due+'T00:00').toLocaleDateString([], {month:'short',day:'numeric'}):'<span class="muted">–</span>'}</td>
+      <td class="num">${fmtH(taskHours(t.id))}</td>
+      <td class="num"><input class="cred" type="number" min="0" step="1" data-f="credits" data-t="${t.id}" value="${t.credits||''}" placeholder="0"></td>
+      ${ent==='jb'?`<td><select data-f="pay" data-t="${t.id}">${PAY.map(p=>`<option ${p===(t.pay||'Unbilled')?'selected':''}>${p}</option>`).join('')}</select></td>`:''}
+      <td class="num" style="white-space:nowrap"><button class="btn small" data-edit-t="${t.id}">Edit</button> <button class="btn small danger" data-del-t="${t.id}">✕</button></td>
+    </tr>`).join('');
+  return `
+    <div class="toolbar"><span class="title" style="color:var(--${ent})">${esc(E.name)} tasks</span>
+      <label class="muted" style="font-size:13px"><input type="checkbox" id="showDone" ${showDone?'checked':''}> Show done (${doneCount})</label>
+      <button class="btn small ${ent}" id="addTask">+ New ${esc(E.short)} task</button>
+    </div>
+    <table><thead><tr><th>ID</th><th>Task</th><th>Type</th><th>Status</th><th>Due</th><th class="num">Hours</th><th class="num">AI credits</th>${ent==='jb'?'<th>Pay</th>':''}<th></th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="9" class="empty">No ${showDone?'':'open '}tasks. Add one to start tracking.</td></tr>`}</tbody></table>`;
+}
+
+function renderView(){
+  const v = $('#view');
+  if (tab==='week') v.innerHTML = viewWeek();
+  else if (tab==='sessions') v.innerHTML = viewSessions();
+  else v.innerHTML = viewTasks(tab==='tasks-ja'?'ja':'jb');
+  bindWeekNav();
+  v.querySelectorAll('[data-csv]').forEach(b=>b.onclick=()=>exportCSV(b.dataset.csv));
+  v.querySelectorAll('[data-lf]').forEach(b=>b.onclick=()=>{ logFilter=b.dataset.lf; renderView(); });
+  $('#addSession') && ($('#addSession').onclick = () => sessionModal());
+  v.querySelectorAll('[data-edit-s]').forEach(b=>b.onclick=()=>sessionModal(S.sessions.find(s=>s.id===b.dataset.editS)));
+  v.querySelectorAll('[data-del-s]').forEach(b=>b.onclick=()=>{ if(confirm('Delete this session?')){ S.sessions=S.sessions.filter(s=>s.id!==b.dataset.delS); save(); renderAll(); } });
+  $('#addTask') && ($('#addTask').onclick = () => taskModal(tab==='tasks-ja'?'ja':'jb'));
+  $('#showDone') && ($('#showDone').onchange = e => { showDone=e.target.checked; renderView(); });
+  v.querySelectorAll('[data-edit-t]').forEach(b=>b.onclick=()=>{ const t=task(b.dataset.editT); taskModal(t.entity,t); });
+  v.querySelectorAll('[data-del-t]').forEach(b=>b.onclick=()=>{
+    const t = task(b.dataset.delT), n = S.sessions.filter(s=>s.taskId===t.id).length;
+    if (confirm(`Delete ${t.code} "${t.title}"?` + (n?`\nIts ${n} logged session(s) stay in the time log as "(no task)".`:''))){ S.tasks=S.tasks.filter(x=>x.id!==t.id); S.sessions.forEach(s=>{ if(s.taskId===t.id) s.taskId=null; }); save(); renderAll(); }
+  });
+  v.querySelectorAll('[data-f]').forEach(inp=>inp.onchange=()=>{ const t=task(inp.dataset.t); t[inp.dataset.f] = inp.dataset.f==='credits' ? (inp.value===''?'':+inp.value) : inp.value; save(); renderAll(); });
+}
+
+function renderAll(){
+  $('#tabA').textContent = ENT.ja.short + ' tasks'; $('#tabB').textContent = ENT.jb.short + ' tasks';
+  renderTimer('ja'); renderTimer('jb'); renderView();
+  $('#hdrWeek').textContent = '· week of ' + weekStart(new Date()).toLocaleDateString([], {month:'short', day:'numeric'});
+  const stale = (S.tasks.length || S.sessions.length) && (!S.lastBackup || Date.now()-S.lastBackup > 7*864e5);
+  $('#backupBanner').hidden = !stale;
+}
+
+/* ---------- modals ---------- */
+function openModal(html){ $('#modal').innerHTML = html; $('#modalBg').classList.add('show'); }
+function closeModal(){ $('#modalBg').classList.remove('show'); }
+$('#modalBg').addEventListener('mousedown', e => { if (e.target.id==='modalBg') closeModal(); });
+document.addEventListener('keydown', e => { if (e.key==='Escape') closeModal(); });
+
+function taskModal(ent, t){
+  const E = ENT[ent];
+  openModal(`
+    <h3 style="color:var(--${ent})">${t?'Edit':'New'} ${esc(E.name)} task ${t?`<span class="id">${esc(t.code)}</span>`:''}</h3>
+    <div class="field"><label>Task</label><input id="m-title" value="${esc(t?.title||'')}" placeholder="e.g. Carousel – 5 slides"></div>
+    <div class="grid3">
+      <div class="field"><label>Type</label><select id="m-type">${E.types.map(x=>`<option ${x===t?.type?'selected':''}>${x}</option>`).join('')}</select></div>
+      <div class="field"><label>Status</label><select id="m-status">${E.statuses.map(x=>`<option ${x===(t?.status||'To do')?'selected':''}>${x}</option>`).join('')}</select></div>
+      <div class="field"><label>Due</label><input id="m-due" type="date" value="${t?.due||''}"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label>AI credits used</label><input id="m-cred" type="number" min="0" value="${t?.credits??''}"></div>
+      ${ent==='jb'?`<div class="field"><label>Pay status</label><select id="m-pay">${PAY.map(p=>`<option ${p===(t?.pay||'Unbilled')?'selected':''}>${p}</option>`).join('')}</select></div>`:'<div></div>'}
+    </div>
+    <div class="field"><label>Notes / file link</label><textarea id="m-notes">${esc(t?.notes||'')}</textarea></div>
+    <div class="err" id="m-err"></div>
+    <div class="actions"><button class="btn" id="m-cancel">Cancel</button><button class="btn ${ent}" id="m-save">${t?'Save':'Add task'}</button></div>`);
+  $('#m-title').focus();
+  $('#m-cancel').onclick = closeModal;
+  $('#m-save').onclick = () => {
+    const title = $('#m-title').value.trim();
+    if (!title){ $('#m-err').textContent = 'Give the task a name.'; return; }
+    const data = {title, type:$('#m-type').value, status:$('#m-status').value, due:$('#m-due').value, credits: $('#m-cred').value===''?'':+$('#m-cred').value, notes:$('#m-notes').value.trim()};
+    if (ent==='jb') data.pay = $('#m-pay').value;
+    if (t) Object.assign(t, data);
+    else { S.counters[ent]++; S.tasks.push(Object.assign({id:uid(), entity:ent, code:`${E.prefix}-${String(S.counters[ent]).padStart(3,'0')}`, created:Date.now(), pay: ent==='jb'?'Unbilled':undefined}, data)); }
+    save(); closeModal(); renderAll(); toast(t?'Task saved':'Task added');
+  };
+}
+
+function sessionModal(s){
+  const ent0 = s?.entity || 'ja';
+  const today = ymd(Date.now());
+  openModal(`
+    <h3>${s?'Edit':'Add'} time</h3>
+    <div class="field"><label>For</label>
+      <div class="seg" id="m-ent">${['ja','jb'].map(e=>`<button data-e="${e}" class="${e===ent0?'on':''}">${esc(ENT[e].name)}</button>`).join('')}</div></div>
+    <div class="field"><label>Task</label><select id="m-task"></select></div>
+    <div class="grid3">
+      <div class="field"><label>Date</label><input id="m-date" type="date" value="${s?ymd(s.start):today}"></div>
+      <div class="field"><label>Start</label><input id="m-start" type="time" value="${s?hm(s.start):''}"></div>
+      <div class="field"><label>End</label><input id="m-end" type="time" value="${s?hm(s.end):''}"></div>
+    </div>
+    <div class="field"><label>Note</label><input id="m-note" value="${esc(s?.note||'')}"></div>
+    <div class="err" id="m-err"></div>
+    <div class="actions"><button class="btn" id="m-cancel">Cancel</button><button class="btn primary" id="m-save">${s?'Save':'Add'}</button></div>`);
+  let ent = ent0;
+  const fillTasks = () => {
+    const ts = S.tasks.filter(t=>t.entity===ent);
+    $('#m-task').innerHTML = `<option value="">(no task)</option>` + ts.map(t=>`<option value="${t.id}" ${s&&s.taskId===t.id?'selected':''}>${esc(t.code)} · ${esc(t.title)}${t.status==='Done'?' (done)':''}</option>`).join('');
+  };
+  fillTasks();
+  document.querySelectorAll('#m-ent button').forEach(b=>b.onclick=()=>{ ent=b.dataset.e; document.querySelectorAll('#m-ent button').forEach(x=>x.classList.toggle('on',x===b)); fillTasks(); });
+  $('#m-cancel').onclick = closeModal;
+  $('#m-save').onclick = () => {
+    const d = $('#m-date').value, a = $('#m-start').value, b = $('#m-end').value;
+    if (!d || !a || !b){ $('#m-err').textContent = 'Fill in the date, start and end.'; return; }
+    const start = new Date(`${d}T${a}`).getTime(); let end = new Date(`${d}T${b}`).getTime();
+    if (end <= start) end += 864e5; // past midnight
+    const clash = S.sessions.find(x => x.id !== s?.id && x.start < end && x.end > start);
+    if (clash && !confirm(`This overlaps another session:\n${ENT[clash.entity].short} · ${taskLabel(clash.taskId)}\n${fmtDate(clash.start)} ${fmtTime(clash.start)}–${fmtTime(clash.end)}\n\nSave anyway? (It will be flagged ⚠)`)) return;
+    const data = {entity:ent, taskId:$('#m-task').value||null, start, end, note:$('#m-note').value.trim()};
+    if (s) Object.assign(s, data); else S.sessions.push(Object.assign({id:uid()}, data));
+    save(); closeModal(); weekOf = weekStart(start); renderAll(); toast(s?'Session saved':`Added ${fmtH(hrs(end-start))} h`);
+  };
+}
+
+/* ---------- export / backup ---------- */
+function download(name, text, type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+function exportCSV(ent){
+  const ws = S.sessions.filter(s=>s.entity===ent && inWeek(s)).sort((a,b)=>a.start-b.start);
+  if (!ws.length){ toast(`No ${ENT[ent].short} hours this week`); return; }
+  const q = v => `"${String(v??'').replace(/"/g,'""')}"`;
+  const lines = [['Date','Task ID','Task','Start','End','Hours','Notes'].join(',')];
+  ws.forEach(s=>{ const t=task(s.taskId); lines.push([ymd(s.start), t?.code||'', t?.title||'', fmtTime(s.start), fmtTime(s.end), fmtH(durH(s)), s.note].map(q).join(',')); });
+  lines.push(['','','','','Total', fmtH(ws.reduce((a,s)=>a+durH(s),0)), ''].map(q).join(','));
+  download(`${ENT[ent].short}-hours-${ymd(weekOf)}.csv`, '﻿'+lines.join('\r\n'), 'text/csv');
+}
+function backup(){ S.lastBackup = Date.now(); save(); download(`work-tracker-backup-${ymd(Date.now())}.json`, JSON.stringify(S,null,1), 'application/json'); renderAll(); toast('Backup saved to your Downloads'); }
+$('#btnBackup').onclick = backup; $('#btnBackup2').onclick = backup;
+$('#btnRestore').onclick = () => $('#fileRestore').click();
+$('#fileRestore').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { try{ const d = JSON.parse(r.result); if(!Array.isArray(d.tasks)||!Array.isArray(d.sessions)) throw 0;
+      if (confirm(`Replace everything here with this backup?\n${d.tasks.length} tasks, ${d.sessions.length} sessions`)){ S = normalize(d); applyNames(); save(); renderAll(); toast('Backup restored'); if (!S.names || !S.names.ja.name) settingsModal(true); } }
+    catch(err){ alert('That file is not a Work Tracker backup.'); } e.target.value=''; };
+  r.readAsText(f);
+};
+
+/* ---------- tabs + tick ---------- */
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{ tab=b.dataset.tab; document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b)); renderView(); });
+setInterval(()=>{
+  if (S.running){
+    const el = $(`#clk-${S.running.entity}`); const t = fmtClock(Date.now()-S.running.start);
+    if (el) el.textContent = t;
+    document.title = `● ${t.slice(0,5)} ${ENT[S.running.entity].short} — Work Tracker`;
+  } else document.title = 'Work Tracker';
+}, 1000);
+window.addEventListener('storage', e => { if (e.key===KEY){ try{ S = normalize(JSON.parse(e.newValue)); applyNames(); renderAll(); }catch(_){} } });
+
+/* ---------- settings: the two job names ---------- */
+function settingsModal(first){
+  const n = S.names || {ja:{},jb:{}};
+  const blk = (e,label,ph,php) => `
+    <div style="border-left:4px solid var(--${e});padding-left:12px;margin-bottom:10px">
+      <div class="field"><label>${label} — name</label><input id="n-${e}" value="${esc(n[e]?.name||'')}" placeholder="${ph}"></div>
+      <div class="grid2">
+        <div class="field"><label>Short label</label><input id="s-${e}" value="${esc(n[e]?.short||'')}" placeholder="${php}"></div>
+        <div class="field"><label>Task ID letter</label><input id="p-${e}" maxlength="2" value="${esc(n[e]?.prefix||ENT[e].prefix)}"></div>
+      </div>
+    </div>`;
+  openModal(`
+    <h3>${first?'Set up your two jobs':'Job names'}</h3>
+    <p class="muted" style="margin:-6px 0 14px;font-size:12.5px">Saved only on this computer — never in the app's code or online.</p>
+    ${blk('ja','Blue job','e.g. Main job','e.g. Main')}
+    ${blk('jb','Purple job','e.g. Side job','e.g. Side')}
+    <p class="muted" style="font-size:12px;margin:0 0 8px">The Job 2 side has the Pay status column (Unbilled / Invoiced / Paid).</p>
+    <div class="err" id="m-err"></div>
+    <div class="actions">${first?'':'<button class="btn" id="m-cancel">Cancel</button>'}<button class="btn primary" id="m-save">Save</button></div>`);
+  $('#m-cancel') && ($('#m-cancel').onclick = closeModal);
+  $('#n-ja').focus();
+  $('#m-save').onclick = () => {
+    const get = e => ({name:$('#n-'+e).value.trim(), short:$('#s-'+e).value.trim(), prefix:($('#p-'+e).value.trim()||ENT[e].prefix).toUpperCase()});
+    const a = get('ja'), b = get('jb');
+    if (!a.name || !b.name){ $('#m-err').textContent = 'Name both jobs.'; return; }
+    if (a.prefix===b.prefix){ $('#m-err').textContent = 'Use a different ID letter for each job.'; return; }
+    S.names = {ja:a, jb:b}; applyNames(); save(); closeModal(); renderAll();
+  };
+}
+$('#btnSettings').onclick = () => settingsModal(false);
+
+/* ---------- install as an app ---------- */
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; $('#btnInstall').hidden = false; });
+window.addEventListener('appinstalled', () => { $('#btnInstall').hidden = true; toast('Installed — find Work Tracker in your Start menu'); });
+$('#btnInstall').onclick = async () => { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; $('#btnInstall').hidden = true; };
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+
+renderAll();
+if (!S.names || !S.names.ja.name) settingsModal(true);
+</script>
+</body>
+</html>
